@@ -4,7 +4,24 @@ import { useEffect, useState } from "react";
 import ReactConfetti from "react-confetti";
 
 export default function Confetti() {
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+  const [dimensions, setDimensions] = useState(() => {
+    if (typeof window === "undefined") {
+      return { width: 0, height: 0 };
+    }
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (prefersReducedMotion) {
+      return { width: 0, height: 0 };
+    }
+
+    return {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    };
+  });
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
@@ -12,7 +29,6 @@ export default function Confetti() {
     ).matches;
 
     if (prefersReducedMotion) {
-      setDimensions({ width: 0, height: 0 });
       return;
     }
 
@@ -23,7 +39,6 @@ export default function Confetti() {
       });
     }
 
-    updateDimensions();
     window.addEventListener("resize", updateDimensions);
 
     return () => window.removeEventListener("resize", updateDimensions);
