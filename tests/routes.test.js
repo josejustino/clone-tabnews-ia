@@ -2,6 +2,26 @@ import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { loadEnvConfig } from "@next/env";
+
+function loadTestEnvironment() {
+  const originalNodeEnv = process.env.NODE_ENV;
+
+  try {
+    // Vitest uses NODE_ENV=test, so load the local development database config.
+    process.env.NODE_ENV = "development";
+    const { combinedEnv } = loadEnvConfig(process.cwd(), true);
+    return { ...combinedEnv, ...process.env, NODE_ENV: "production" };
+  } finally {
+    if (originalNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
+  }
+}
+
+const testEnvironment = loadTestEnvironment();
 
 let serverProcess;
 let baseUrl;
@@ -69,7 +89,14 @@ async function stopServer() {
 
 describe("servidor de produção", () => {
   beforeAll(async () => {
-    execFileSync("npm", ["run", "build"], { stdio: "inherit" });
+    if (!testEnvironment.DATABASE_URL) {
+      throw new Error("DATABASE_URL é obrigatório para os testes E2E.");
+    }
+
+    execFileSync("npm", ["run", "build"], {
+      stdio: "inherit",
+      env: testEnvironment,
+    });
 
     const port = await getAvailablePort();
     baseUrl = `http://127.0.0.1:${port}`;
@@ -83,7 +110,7 @@ describe("servidor de produção", () => {
         "-p",
         `${port}`,
       ],
-      { stdio: "ignore" },
+      { stdio: "inherit", env: testEnvironment },
     );
 
     try {
@@ -108,5 +135,25 @@ describe("servidor de produção", () => {
     const response = await fetch(`${baseUrl}/endereco-que-nao-existe`);
 
     expect(response.status).toBe(404);
+  });
+
+  it("retorna horário e métricas do PostgreSQL real", async () => {
+    const response = await fetch(`${baseUrl}/api/v1/status`);
+    const status = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(
+      Math.abs(Date.now() - Date.parse(status.current_datetime)),
+    ).toBeLessThan(30_000);
+    expect(status.database.version).toMatch(/^19\.0\b/);
+    expect(status.database.max_connections).toBeGreaterThan(0);
+    expect(status.database.open_connections).toBeGreaterThan(0);
+    expect(status.database.open_connections).toBeLessThanOrEqual(
+      status.database.max_connections,
+    );
+  });
+
+  it("consulta o status do banco sem validar a resposta", async () => {
+    await fetch(`${baseUrl}/api/v1/status`);
   });
 });
