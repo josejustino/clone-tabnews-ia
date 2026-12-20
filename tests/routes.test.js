@@ -152,8 +152,4 @@ describe("servidor de produção", () => {
       status.database.max_connections,
     );
   });
-
-  it("consulta o status do banco sem validar a resposta", async () => {
-    await fetch(`${baseUrl}/api/v1/status`);
-  });
 });

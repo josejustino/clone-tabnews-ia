@@ -21,7 +21,7 @@ export async function GET() {
     return Response.json({
       current_datetime: status.current_datetime.toISOString(),
       database: {
-        version: "18.0",
+        version: status.version,
         max_connections: status.max_connections,
         open_connections: status.open_connections,
       },
