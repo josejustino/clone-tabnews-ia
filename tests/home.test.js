@@ -101,7 +101,7 @@ describe("servidor de produção", () => {
     const html = await response.text();
 
     expect(response.status).toBe(200);
-    expect(html).toMatch(/Em construção/i);
+    expect(html).toMatch(/<h1\b[^>]*>\s*Em construção\s*<\/h1>/i);
   });
 
   it("retorna 404 para um endereço inexistente", async () => {
