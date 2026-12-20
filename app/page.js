@@ -26,7 +26,7 @@ export default async function Home() {
       <ConfettiLoader />
       <section className="construction-card">
         <p className="eyebrow">TabNews · curso.dev</p>
-        <h1>Falha temporária</h1>
+        <h1>Em construção</h1>
         <p className="message">
           Estamos neste exato momento reconstruindo o TabNews, um lugar na
           internet para quem trabalha com tecnologia e precisa consumir
